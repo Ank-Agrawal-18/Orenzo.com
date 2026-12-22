@@ -1,5 +1,6 @@
 from datetime import date
 import pandas as pd
+import base64
 import streamlit as st
 
 st.set_page_config(page_title="Orenzo", layout="wide", initial_sidebar_state="expanded")
@@ -245,9 +246,9 @@ st.markdown("""
 with st.sidebar:
     l_col1, l_col2 = st.columns([1, 2.5])
     with l_col1:
-        st.image("Logo.jpeg", width=40)
-    with l_col2:
-        st.markdown('<div style="font-weight:800;font-size:1.35rem;color:#0f172a;padding-top:4px;">oren<span style="color:#0d9488;">zo</span></div>', unsafe_allow_html=True)
+       with open("Logo.jpeg", "rb") as f:
+        logo_b64 = base64.b64encode(f.read()).decode()
+    st.markdown(f'<div style="display:flex;align-items:center;gap:10px;padding:4px 4px 16px 4px;"><img src="data:image/jpeg;base64,{logo_b64}" width="38" style="border-radius:8px;"><span style="font-weight:800;font-size:1.35rem;color:#0f172a;">oren<span style="color:#0d9488;">zo</span></span></div>', unsafe_allow_html=True)
     st.markdown('<div class="nav-label">WORKSPACE</div>', unsafe_allow_html=True)
 
     st.button("▦  Overview", on_click=set_tab, args=("Overview",), key="nav_overview")
