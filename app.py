@@ -240,13 +240,12 @@ st.markdown("""
 
 # ── Sidebar ──
 with st.sidebar:
-    st.markdown("""
-    <div class="side-brand">
-        <div class="side-mark">O</div>
-        <div>oren<span>zo</span></div>
-    </div>
-    <div class="nav-label">WORKSPACE</div>
-    """, unsafe_allow_html=True)
+    l_col1, l_col2 = st.columns([1, 2.5])
+    with l_col1:
+        st.image("logo.jpg", width=40)
+    with l_col2:
+        st.markdown('<div style="font-weight:800;font-size:1.35rem;color:#0f172a;padding-top:4px;">oren<span style="color:#0d9488;">zo</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="nav-label">WORKSPACE</div>', unsafe_allow_html=True)
 
     st.button("▦  Overview", on_click=set_tab, args=("Overview",), key="nav_overview")
     st.button("⌂  Properties", on_click=set_tab, args=("Properties",), key="nav_props")
