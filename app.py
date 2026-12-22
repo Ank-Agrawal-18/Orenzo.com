@@ -235,7 +235,7 @@ st.markdown("""
         font-size: 0.72rem; color: #94a3b8; text-align: center;
         padding: 20px 0 6px 0;
     }
-    button[title="View fullscreen"] {
+    [data-testid="StyledFullScreenButton"] {
         display: none !important;
     }
 </style>
