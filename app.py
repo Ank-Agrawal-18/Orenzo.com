@@ -430,19 +430,19 @@ else:
 
 def initials(name):
     parts = [p for p in str(name).split() if p]
-                                                                        return (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper() if parts else "?"
-                                                                    
-                                                                    rows_html = ""
-                                                                    for _, r in table_df.iterrows():
-                                                                        status = r["Audit_Status"]
-                                                                        if status == "Paid":
+    return (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper() if parts else "?"
+
+rows_html = ""
+for _, r in table_df.iterrows():
+    status = r["Audit_Status"]
+    if status == "Paid":
         pill_cls = "status-paid"
     elif status == "Overdue Hike":
         pill_cls = "status-overdue"
     else:
         pill_cls = "status-pending"
- rows_html += f'<tr><td><div class="tenant-cell"><span class="mini-avatar">{initials(r["Tenant"])}</span>{r["Tenant"]}</div></td><td>{r["Shop_No"]} · {r["SqFt"]} sq ft</td><td>₹{r["Monthly_Rent"]:,.0f}</td><td>₹{r["Pending_Rent"]:,.0f}</td><td>{r["Next_Hike_Date"].strftime("%d %b %Y")}</td><td><span class="status-pill {pill_cls}">{status}</span></td></tr>'
-   
+    rows_html += f'<tr><td><div class="tenant-cell"><span class="mini-avatar">{initials(r["Tenant"])}</span>{r["Tenant"]}</div></td><td>{r["Shop_No"]} · {r["SqFt"]} sq ft</td><td>₹{r["Monthly_Rent"]:,.0f}</td><td>₹{r["Pending_Rent"]:,.0f}</td><td>{r["Next_Hike_Date"].strftime("%d %b %Y")}</td><td><span class="status-pill {pill_cls}">{status}</span></td></tr>'
+
 st.markdown(f'<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div><h3>Recent rent status</h3><small>{subtitle}</small></div></div><div class="table-wrap"><table class="orenzo-table"><thead><tr><th>Tenant</th><th>Unit</th><th>Monthly Rent</th><th>Pending</th><th>Next Hike</th><th>Status</th></tr></thead><tbody>{rows_html if rows_html else "<tr><td colspan=6 style=text-align:center;color:#94a3b8;padding:24px;>No matching shops found.</td></tr>"}</tbody></table></div></div>', unsafe_allow_html=True)
 
 # ── Export Row ──
