@@ -2,103 +2,264 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Orenzo", layout="wide")
+st.set_page_config(page_title="Orenzo", layout="wide", initial_sidebar_state="expanded")
 
-# ── Custom CSS (Orenzo Teal Identity + Wide Desktop Layout) ──
+# ── Session State ──
+if "active_tab" not in st.session_state:
+    st.session_state["active_tab"] = "Overview"
+if "ledger_filter" not in st.session_state:
+    st.session_state["ledger_filter"] = "All"
+
+def set_tab(tab_name):
+    st.session_state["active_tab"] = tab_name
+    if tab_name == "Overview":
+        st.session_state["ledger_filter"] = "All"
+
+def set_filter(filter_name):
+    st.session_state["ledger_filter"] = filter_name
+
+# ── Custom CSS (HTML Preview Layout + Orenzo Teal Identity) ──
 st.markdown("""
 <style>
-    .stApp { background-color: #f3f7f7; }
+    :root {
+        --teal-dark: #115e59;
+        --teal: #0d9488;
+        --teal-bright: #14b8a6;
+        --teal-soft: #f0fdfa;
+        --teal-border: #99f6e4;
+        --bg: #f3f7f7;
+        --text: #0f172a;
+        --muted: #64748b;
+        --line: #e2eceb;
+        --green: #0f766e;
+        --red: #d64c55;
+        --amber: #b7791f;
+    }
+
+    /* Force Light Theme Canvas & Sidebar */
+    .stApp { background-color: var(--bg); color: var(--text); }
+    section[data-testid="stSidebar"] {
+        background-color: #ffffff;
+        border-right: 1px solid var(--line);
+    }
+    section[data-testid="stSidebar"] * { color: var(--text); }
     .block-container {
-        padding-top: 3.8rem;
-        padding-bottom: 4rem;
-        max-width: 1120px;
+        padding-top: 2.2rem;
+        padding-bottom: 3rem;
+        max-width: 1380px;
     }
 
-    /* Top Header */
-    .header-row {
-        display: flex; justify-content: space-between; align-items: center;
-        margin-bottom: 1.2rem;
+    /* Sidebar Brand */
+    .side-brand {
+        display: flex; align-items: center; gap: 10px;
+        padding: 4px 4px 20px 4px;
+        font-weight: 800; font-size: 1.35rem; letter-spacing: 0.5px;
+        color: var(--text);
     }
-    .brand { font-size: 1.65rem; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
-    .brand span { color: #0d9488; }
-    .greeting { font-size: 0.82rem; color: #64748b; text-align: right; }
-    .greeting b { color: #0f172a; font-size: 0.98rem; display: block; }
+    .side-mark {
+        width: 34px; height: 34px;
+        border: 3px solid var(--teal);
+        border-radius: 10px;
+        display: grid; place-items: center;
+        color: var(--teal); font-weight: 800; font-size: 1rem;
+    }
+    .side-brand span { color: var(--teal); }
+    .nav-label {
+        font-size: 10px; font-weight: 700; letter-spacing: 1.4px;
+        color: #94a3b8; margin: 12px 0 8px 4px;
+    }
 
-    /* Teal Gradient Hero Card */
-    .hero-card {
-        background: linear-gradient(135deg, #115e59 0%, #0d9488 55%, #14b8a6 100%);
-        color: white; border-radius: 20px; padding: 24px;
-        box-shadow: 0 10px 25px rgba(13, 148, 136, 0.25);
-        margin-bottom: 16px;
+    /* Sidebar Nav Buttons */
+    section[data-testid="stSidebar"] div.stButton > button {
+        width: 100%;
+        background: transparent;
+        color: #475569;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-align: left;
+        justify-content: flex-start;
+        box-shadow: none;
+    }
+    section[data-testid="stSidebar"] div.stButton > button:hover {
+        background: var(--teal-soft);
+        color: var(--teal-dark);
+    }
+
+    /* Help Card in Sidebar */
+    .side-help {
+        background: var(--teal-soft);
+        border: 1px solid var(--teal-border);
+        padding: 14px; border-radius: 13px;
+        font-size: 12px; color: #475569; line-height: 1.5;
+        margin-top: 20px;
+    }
+    .side-help strong { display: block; color: var(--teal-dark); margin-bottom: 4px; }
+
+    /* Welcome Header */
+    .welcome-row {
+        display: flex; justify-content: space-between; align-items: flex-end;
+        margin: 8px 0 22px 0;
+    }
+    .eyebrow {
+        font-size: 11px; color: var(--teal); font-weight: 700;
+        letter-spacing: 1.1px; text-transform: uppercase;
+    }
+    .welcome-h1 {
+        font-size: 1.85rem; font-weight: 800; color: var(--text);
+        margin: 4px 0 2px 0; letter-spacing: -0.6px;
+    }
+    .welcome-sub { font-size: 0.88rem; color: var(--muted); }
+    .date-pill {
+        border: 1px solid var(--line); background: white;
+        border-radius: 10px; padding: 9px 14px;
+        color: #475569; font-size: 0.8rem; font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* 4 KPI Cards */
+    .kpi-card {
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 19px;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.03);
         height: 100%;
     }
-    .hero-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; opacity: 0.92; letter-spacing: 0.5px; }
-    .pill { background: rgba(255,255,255,0.22); padding: 4px 12px; border-radius: 99px; font-size: 0.74rem; font-weight: 600; }
-    .hero-amount { font-size: 2.35rem; font-weight: 800; margin: 8px 0 14px 0; }
-    .bar-bg { background: rgba(255,255,255,0.28); border-radius: 99px; height: 9px; width: 100%; overflow: hidden; }
-    .bar-fill { background: linear-gradient(90deg, #99f6e4, #ffffff); height: 100%; border-radius: 99px; }
-    .hero-pct { font-size: 0.84rem; margin-top: 8px; opacity: 0.95; font-weight: 600; }
-    .hero-stats {
-        display: flex; justify-content: space-between;
-        background: rgba(0,0,0,0.16); border-radius: 14px;
-        padding: 12px 16px; margin-top: 16px;
-    }
-    .hero-stat small { font-size: 0.68rem; opacity: 0.82; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
-    .hero-stat b { font-size: 1rem; }
-
-    /* White Card Style */
-    .white-card {
-        background: white; border-radius: 16px; padding: 18px 20px;
-        box-shadow: 0 2px 10px rgba(15,23,42,0.04);
-        border: 1px solid #e2eceb; margin-bottom: 14px;
-    }
-    .card-title { font-size: 0.92rem; font-weight: 700; color: #0f172a; margin-bottom: 10px; }
-    .attn-row { display: flex; justify-content: space-between; align-items: center; }
-    .attn-amt { font-size: 1.15rem; font-weight: 800; color: #0f172a; }
-    .attn-sub { font-size: 0.8rem; color: #64748b; }
-    .attn-link { color: #0f766e; font-weight: 700; font-size: 0.84rem; }
-
-    /* Soft Teal Alert Banner */
-    .alert-banner {
-        background: #f0fdfa; border: 1px solid #99f6e4;
-        border-radius: 16px; padding: 16px 20px;
+    .kpi-top {
         display: flex; justify-content: space-between; align-items: center;
+        color: var(--muted); font-size: 0.8rem; font-weight: 600;
+    }
+    .kpi-icon {
+        width: 34px; height: 34px; border-radius: 10px;
+        display: grid; place-items: center;
+        background: var(--teal-soft); color: var(--teal);
+        font-size: 1rem; font-weight: 700;
+    }
+    .kpi-icon.red { background: #fff0f0; color: var(--red); }
+    .kpi-icon.amber { background: #fff6e8; color: var(--amber); }
+    .kpi-val {
+        font-size: 1.7rem; font-weight: 800; color: var(--text);
+        margin: 12px 0 4px 0; letter-spacing: -0.6px;
+    }
+    .kpi-val.teal { color: var(--teal-dark); }
+    .kpi-val.red { color: var(--red); }
+    .kpi-hint { font-size: 0.74rem; color: var(--muted); }
+
+    /* Content Panels */
+    .panel {
+        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.03);
         margin-bottom: 14px;
     }
-    .alert-title { font-size: 0.92rem; font-weight: 700; color: #134e4a; }
-    .alert-sub { font-size: 0.78rem; color: #475569; }
-    .alert-btn {
-        background: #0d9488; color: white; font-size: 0.78rem;
-        font-weight: 700; padding: 8px 16px; border-radius: 99px;
+    .panel h3 { font-size: 0.95rem; font-weight: 700; margin: 0 0 2px 0; color: var(--text); }
+    .panel small { color: var(--muted); font-size: 0.75rem; }
+
+    /* Progress Bar */
+    .prog-row {
+        display: flex; justify-content: space-between;
+        font-size: 0.8rem; margin: 14px 0 8px 0; color: var(--text);
+    }
+    .bar-bg { height: 9px; background: #e2eceb; border-radius: 20px; overflow: hidden; }
+    .bar-fill {
+        height: 100%; border-radius: 20px;
+        background: linear-gradient(90deg, var(--teal-dark), var(--teal-bright));
+    }
+    .legend { display: flex; gap: 16px; margin-top: 12px; font-size: 0.74rem; color: var(--muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: var(--teal); }
+    .dot.gray { background: #cbd5e1; }
+    .prog-foot {
+        border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px;
+        display: flex; justify-content: space-between; font-size: 0.78rem;
     }
 
-    /* CSS Donut Ring */
-    .donut-wrap { display: flex; justify-content: center; padding: 8px 0; }
-    .donut {
-        width: 112px; height: 112px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
+    /* Main Action Buttons (Orenzo Teal) */
+    div.stButton > button {
+        background-color: var(--teal);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        padding: 0.55rem 0.9rem;
+        white-space: nowrap;
+        width: 100%;
     }
-    .donut-inner {
-        width: 82px; height: 82px; border-radius: 50%; background: white;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.25rem; font-weight: 800; color: #0f172a;
+    div.stButton > button:hover {
+        background-color: var(--teal-dark);
+        color: white;
     }
 
-    /* Health Pills */
-    .health-pill {
-        display: flex; justify-content: space-between; align-items: center;
-        background: #f0fdfa; color: #115e59; border-radius: 12px;
-        padding: 10px 14px; font-weight: 700; font-size: 0.9rem; margin-bottom: 8px;
+    /* Status Pill Table */
+    .table-wrap { overflow-x: auto; }
+    table.orenzo-table {
+        width: 100%; border-collapse: collapse; min-width: 600px;
+        font-size: 0.82rem; color: var(--text);
     }
-    .health-pill.pending { background: #fff7ed; color: #9a3412; }
-    .health-pill.overdue { background: #fef2f2; color: #991b1b; }
+    table.orenzo-table th {
+        text-align: left; color: #94a3b8; font-size: 0.68rem;
+        text-transform: uppercase; letter-spacing: 0.7px;
+        padding: 11px 10px; border-bottom: 1px solid var(--line);
+    }
+    table.orenzo-table td {
+        padding: 13px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle;
+    }
+    table.orenzo-table tr:last-child td { border-bottom: none; }
+    .tenant-cell { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+    .mini-avatar {
+        width: 30px; height: 30px; border-radius: 50%;
+        background: var(--teal-soft); color: var(--teal-dark);
+        display: grid; place-items: center;
+        font-size: 0.7rem; font-weight: 800;
+    }
+    .status-pill {
+        padding: 4px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 700;
+        display: inline-block; white-space: nowrap;
+    }
+    .status-paid { background: #e6f7f4; color: #0f766e; }
+    .status-pending { background: #fff0f0; color: #d64c55; }
+    .status-overdue { background: #fff6e8; color: #b7791f; }
+
+    .foot {
+        font-size: 0.72rem; color: #94a3b8; text-align: center;
+        padding: 20px 0 6px 0;
+    }
 </style>
 """, unsafe_allow_html=True)
 
-# ── Sidebar Upload ──
-st.sidebar.header("📂 Upload Client Data")
-uploaded_file = st.sidebar.file_uploader("Upload Excel or CSV", type=["csv", "xlsx"])
+# ── Sidebar ──
+with st.sidebar:
+    st.markdown("""
+    <div class="side-brand">
+        <div class="side-mark">O</div>
+        <div>oren<span>zo</span></div>
+    </div>
+    <div class="nav-label">WORKSPACE</div>
+    """, unsafe_allow_html=True)
 
+    st.button("▦  Overview", on_click=set_tab, args=("Overview",), key="nav_overview")
+    st.button("⌂  Properties", on_click=set_tab, args=("Properties",), key="nav_props")
+    st.button("♙  Tenants", on_click=set_tab, args=("Tenants",), key="nav_tenants")
+    st.button("₹  Rent collection", on_click=set_tab, args=("Rent collection",), key="nav_rent")
+    st.button("🔔  Reminders", on_click=set_tab, args=("Reminders",), key="nav_reminders")
+    st.button("▤  Reports", on_click=set_tab, args=("Reports",), key="nav_reports")
+
+    st.markdown('<div class="nav-label" style="margin-top:20px;">DATA UPLOAD</div>', unsafe_allow_html=True)
+    uploaded_file = st.file_uploader("Upload Excel or CSV", type=["csv", "xlsx"], label_visibility="collapsed")
+
+    st.markdown("""
+    <div class="side-help">
+        <strong>Need a hand?</strong>
+        Keep your commercial leasing &amp; rent audits simple. Upload a sheet above anytime.
+    </div>
+    """, unsafe_allow_html=True)
+
+# ── Data Loading ──
 if uploaded_file is not None:
     df = pd.read_csv(uploaded_file) if uploaded_file.name.endswith(".csv") else pd.read_excel(uploaded_file)
 else:
@@ -127,113 +288,205 @@ def get_status(row):
 
 df["Audit_Status"] = df.apply(get_status, axis=1)
 
-# ── Top Header ──
-st.markdown("""
-<div class="header-row">
-    <div class="brand">oren<span>zo</span></div>
-    <div class="greeting">Good Evening, <b>Ank</b></div>
-</div>
-""", unsafe_allow_html=True)
+# ── Top Search Bar ──
+top_l, top_r = st.columns([2.4, 1])
+with top_l:
+    search_query = st.text_input("Search", placeholder="⌕  Search tenants, shops...", label_visibility="collapsed")
+with top_r:
+    st.markdown(f"""
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;padding-top:4px;">
+        <span style="font-size:0.8rem;font-weight:700;color:#0f172a;">Ank Agrawal</span>
+        <div style="width:34px;height:34px;border-radius:50%;background:#f0fdfa;color:#0d9488;
+                    border:1px solid #99f6e4;display:grid;place-items:center;font-size:0.76rem;font-weight:800;">AA</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-# ── Filter Dropdowns ──
-f1, f2, _ = st.columns([1.2, 1.2, 2])
-with f1:
-    scope = st.selectbox("Scope", ["All Shops", "Ground Floor (G)", "First Floor (F)"], label_visibility="collapsed")
-with f2:
-    period = st.selectbox("Period", ["This Month", "Last Month", "This Quarter"], label_visibility="collapsed")
+# ── Apply Search Filter ──
+df_view = df.copy()
+if search_query:
+    mask = (
+        df_view["Tenant"].str.contains(search_query, case=False, na=False)
+        | df_view["Shop_No"].str.contains(search_query, case=False, na=False)
+    )
+    df_view = df_view[mask]
 
-if scope == "Ground Floor (G)":
-    df_view = df[df["Shop_No"].str.startswith("G")]
-elif scope == "First Floor (F)":
-    df_view = df[df["Shop_No"].str.startswith("F")]
-else:
-    df_view = df
-
-# ── Summary Metrics ──
+# ── Summary Numbers ──
 total_expected = df_view["Monthly_Rent"].sum()
 total_collected = df_view["Paid_This_Month"].sum()
 total_remaining = df_view["Pending_Rent"].sum()
 pct = int(round((total_collected / total_expected) * 100)) if total_expected > 0 else 0
-paid_count = (df_view["Audit_Status"] == "Paid").sum()
-pending_count = (df_view["Audit_Status"] == "Pending").sum()
-overdue_count = (df_view["Audit_Status"] == "Overdue Hike").sum()
+total_shops = len(df_view)
+paid_count = int((df_view["Audit_Status"] == "Paid").sum())
+pending_count = int((df_view["Audit_Status"] == "Pending").sum())
+overdue_count = int((df_view["Audit_Status"] == "Overdue Hike").sum())
 
-# ── Top Grid (Wide Desktop): Hero Card on Left, Alerts on Right ──
-left_col, right_col = st.columns([1.3, 1], gap="medium")
+# ── Welcome Header ──
+active_tab = st.session_state["active_tab"]
+heading_text = "Good evening 👋" if active_tab == "Overview" else active_tab
+st.markdown(f"""
+<div class="welcome-row">
+    <div>
+        <div class="eyebrow">{active_tab.upper()}</div>
+        <div class="welcome-h1">{heading_text}</div>
+        <div class="welcome-sub">Here's what's happening with your commercial spaces today.</div>
+    </div>
+    <div class="date-pill">▣ &nbsp; {today.strftime('%B %Y')}</div>
+</div>
+""", unsafe_allow_html=True)
 
-with left_col:
+# ── 4 KPI Cards ──
+k1, k2, k3, k4 = st.columns(4, gap="small")
+with k1:
     st.markdown(f"""
-    <div class="hero-card">
-        <div class="hero-top">
-            <span>TOTAL COLLECTION</span>
-            <span class="pill">{period}</span>
+    <div class="kpi-card">
+        <div class="kpi-top">Rent collected <span class="kpi-icon">↗</span></div>
+        <div class="kpi-val teal">₹{total_collected:,.0f}</div>
+        <div class="kpi-hint">This month · {pct}% collected</div>
+    </div>
+    """, unsafe_allow_html=True)
+with k2:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-top">Pending rent <span class="kpi-icon red">⌛</span></div>
+        <div class="kpi-val red">₹{total_remaining:,.0f}</div>
+        <div class="kpi-hint">{pending_count + overdue_count} shops need follow-up</div>
+    </div>
+    """, unsafe_allow_html=True)
+with k3:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-top">Total units <span class="kpi-icon">⌂</span></div>
+        <div class="kpi-val">{total_shops}</div>
+        <div class="kpi-hint">{paid_count} fully paid this month</div>
+    </div>
+    """, unsafe_allow_html=True)
+with k4:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-top">Hike alerts <span class="kpi-icon amber">🔔</span></div>
+        <div class="kpi-val">{overdue_count}</div>
+        <div class="kpi-hint">Lease hikes overdue</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
+
+# ── Middle Grid: Quick Actions + Monthly Collection ──
+g1, g2 = st.columns([1.45, 1], gap="medium")
+with g1:
+    st.markdown("""
+    <div class="panel">
+        <h3>Quick actions</h3>
+        <small>Filter your ledger in one click</small>
+    </div>
+    """, unsafe_allow_html=True)
+    qa1, qa2, qa3, qa4 = st.columns(4, gap="small")
+    with qa1:
+        st.button("▦ All Shops", on_click=set_filter, args=("All",), key="qa_all")
+    with qa2:
+        st.button("⌛ Pending", on_click=set_filter, args=("Outstanding",), key="qa_pending")
+    with qa3:
+        st.button("🔔 Hike Alerts", on_click=set_filter, args=("Overdue Hike",), key="qa_overdue")
+    with qa4:
+        st.button("✅ Paid Only", on_click=set_filter, args=("Paid",), key="qa_paid")
+
+with g2:
+    st.markdown(f"""
+    <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3>Monthly collection</h3>
+            <small>{today.strftime('%B')}</small>
         </div>
-        <div class="hero-amount">₹{total_collected:,.0f}</div>
-        <div class="bar-bg"><div class="bar-fill" style="width: {pct}%;"></div></div>
-        <div class="hero-pct">✅ {pct}% collected</div>
-        <div class="hero-stats">
-            <div class="hero-stat"><small>Expected</small><b>₹{total_expected:,.0f}</b></div>
-            <div class="hero-stat"><small>Remaining</small><b>₹{total_remaining:,.0f}</b></div>
-            <div class="hero-stat"><small>Due Date</small><b>05 {today.strftime('%b %Y')}</b></div>
+        <div class="prog-row">
+            <span>Collected</span>
+            <strong>₹{total_collected:,.0f} / ₹{total_expected:,.0f}</strong>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:{pct}%;"></div></div>
+        <div class="legend">
+            <span><i class="dot"></i>Received {pct}%</span>
+            <span><i class="dot gray"></i>Pending {100 - pct}%</span>
+        </div>
+        <div class="prog-foot">
+            <span style="color:#64748b;">Next due date</span>
+            <strong>{pending_count + overdue_count} shops · 05 {today.strftime('%b')}</strong>
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-with right_col:
-    st.markdown(f"""
-    <div class="white-card">
-        <div class="card-title">⚠️ Attention Required</div>
-        <div class="attn-row">
-            <div>
-                <div class="attn-amt">₹{total_remaining:,.0f} Outstanding</div>
-                <div class="attn-sub">Pending rent collection ({pending_count + overdue_count} shops)</div>
-            </div>
-            <div class="attn-link">View Details →</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+# ── Filtered Rent Status Table (Matches Preview Style) ──
+active_filter = st.session_state["ledger_filter"]
+if active_filter == "Outstanding":
+    table_df = df_view[df_view["Pending_Rent"] > 0]
+    subtitle = "Showing shops with pending rent"
+elif active_filter == "Overdue Hike":
+    table_df = df_view[df_view["Audit_Status"] == "Overdue Hike"]
+    subtitle = "Showing leases with overdue rent hikes"
+elif active_filter == "Paid":
+    table_df = df_view[df_view["Audit_Status"] == "Paid"]
+    subtitle = "Showing fully paid shops"
+else:
+    table_df = df_view
+    subtitle = "Track who has paid and who hasn't"
 
-    st.markdown(f"""
-    <div class="alert-banner">
+def initials(name):
+    parts = [p for p in str(name).split() if p]
+    return (parts[0][0] + (parts[1][0] if len(parts) > 1 else "")).upper() if parts else "?"
+
+rows_html = ""
+for _, r in table_df.iterrows():
+    status = r["Audit_Status"]
+    if status == "Paid":
+        pill_cls = "status-paid"
+    elif status == "Overdue Hike":
+        pill_cls = "status-overdue"
+    else:
+        pill_cls = "status-pending"
+    rows_html += f"""
+    <tr>
+        <td><div class="tenant-cell"><span class="mini-avatar">{initials(r['Tenant'])}</span>{r['Tenant']}</div></td>
+        <td>{r['Shop_No']} · {r['SqFt']} sq ft</td>
+        <td>₹{r['Monthly_Rent']:,.0f}</td>
+        <td>₹{r['Pending_Rent']:,.0f}</td>
+        <td>{r['Next_Hike_Date'].strftime('%d %b %Y')}</td>
+        <td><span class="status-pill {pill_cls}">{status}</span></td>
+    </tr>
+    """
+
+st.markdown(f"""
+<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-            <div class="alert-title">🔔 {overdue_count} rent hike alert{"s" if overdue_count != 1 else ""} pending</div>
-            <div class="alert-sub">Lease hike dates have passed and need review.</div>
-        </div>
-        <div class="alert-btn">Review Now ›</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-# ── Bottom Grid: Donut Progress + Property Health ──
-c1, c2 = st.columns([1, 1.3], gap="medium")
-with c1:
-    st.markdown(f"""
-    <div class="white-card" style="height: 215px;">
-        <div class="card-title">Collection Progress 📈</div>
-        <div class="donut-wrap">
-            <div class="donut" style="background: conic-gradient(#0d9488 0% {pct}%, #e2eceb {pct}% 100%);">
-                <div class="donut-inner">{pct}%</div>
-            </div>
+            <h3>Recent rent status</h3>
+            <small>{subtitle}</small>
         </div>
     </div>
-    """, unsafe_allow_html=True)
-
-with c2:
-    st.markdown(f"""
-    <div class="white-card" style="height: 215px;">
-        <div class="card-title">Property Health 💓</div>
-        <div class="health-pill"><span>✅ Paid</span><span>{paid_count}</span></div>
-        <div class="health-pill pending"><span>⏳ Pending</span><span>{pending_count}</span></div>
-        <div class="health-pill overdue"><span>⚠️ Overdue Hike</span><span>{overdue_count}</span></div>
+    <div class="table-wrap">
+        <table class="orenzo-table">
+            <thead>
+                <tr>
+                    <th>Tenant</th>
+                    <th>Unit</th>
+                    <th>Monthly Rent</th>
+                    <th>Pending</th>
+                    <th>Next Hike</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{rows_html if rows_html else '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">No matching shops found.</td></tr>'}</tbody>
+        </table>
     </div>
-    """, unsafe_allow_html=True)
+</div>
+""", unsafe_allow_html=True)
 
-# ── Full Shop Ledger & Download ──
-with st.expander("📋 View Full Shop Ledger & Download Report", expanded=True):
-    st.dataframe(df_view, use_container_width=True)
-    csv_export = df_view.to_csv(index=False).encode("utf-8-sig")
+# ── Export Row ──
+csv_export = table_df.to_csv(index=False).encode("utf-8-sig")
+_, dl_col = st.columns([3, 1])
+with dl_col:
     st.download_button(
-        label="⬇️ Download Audit Report (CSV)",
+        label="⬇️ Download Report (CSV)",
         data=csv_export,
-        file_name="orenzo_rental_audit_report.csv",
+        file_name="orenzo_report.csv",
         mime="text/csv",
     )
+
+st.markdown('<div class="foot">ORENZO · Commercial leasing &amp; rent analytics · Sample demo data</div>', unsafe_allow_html=True)
