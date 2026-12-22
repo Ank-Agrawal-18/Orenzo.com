@@ -43,10 +43,16 @@ st.markdown("""
         border-right: 1px solid var(--line);
     }
     section[data-testid="stSidebar"] * { color: var(--text); }
+    /* Hide/shrink the broad default Streamlit top header bar */
+    header[data-testid="stHeader"] {
+        background: transparent;
+        height: 2.2rem;
+    }
     .block-container {
-        padding-top: 2.2rem;
+        padding-top: 2.8rem;
         padding-bottom: 3rem;
         max-width: 1380px;
+    }
     }
 
     /* Sidebar Brand */
