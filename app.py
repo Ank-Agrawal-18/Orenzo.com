@@ -258,6 +258,21 @@ st.markdown("""
         [data-testid="stHorizontalBlock"] {
             gap: 0.5rem !important;
         }
+        /* Make the 4 Quick Actions buttons a clean 2x2 grid on mobile */
+        [data-testid="stHorizontalBlock"]:has(button) {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 8px !important;
+        }
+        [data-testid="stHorizontalBlock"]:has(button) > div {
+            width: 100% !important;
+            flex: unset !important;
+        }
+        [data-testid="stHorizontalBlock"]:has(button) button {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 10px 8px !important;
+        }
     }
 </style>
 """, unsafe_allow_html=True)
