@@ -3,7 +3,7 @@ import pandas as pd
 import base64
 import streamlit as st
 
-st.set_page_config(page_title="Orenzo", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Orenzo", layout="wide", initial_sidebar_state="auto")
 
 # ── Session State ──
 if "active_tab" not in st.session_state:
