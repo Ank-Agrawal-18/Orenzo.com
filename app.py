@@ -242,9 +242,10 @@ st.markdown("""
     /* Mobile Responsive Tweaks */
     @media (max-width: 768px) {
         .block-container {
-            padding-top: 2.5rem !important;
+            padding-top: 3.2rem !important;
             padding-left: 0.75rem !important;
             padding-right: 0.75rem !important;
+            padding-bottom: 5.5rem !important; /* Extra room so the floating bar doesn't hide the last table row */
         }
         .table-wrap {
             overflow-x: auto !important;
@@ -255,23 +256,46 @@ st.markdown("""
             padding: 10px 12px !important;
             font-size: 0.85rem !important;
         }
-        [data-testid="stHorizontalBlock"] {
-            gap: 0.5rem !important;
-        }
-        /* Make the 4 Quick Actions buttons a clean 2x2 grid on mobile */
-        [data-testid="stHorizontalBlock"]:has(button) {
+
+        /* 2x2 grid for the 4 KPI cards (Rent collected, Pending, Total units, Hike alerts) */
+        [data-testid="stHorizontalBlock"]:not(:has(button)) {
             display: grid !important;
             grid-template-columns: 1fr 1fr !important;
-            gap: 8px !important;
+            gap: 10px !important;
+        }
+        [data-testid="stHorizontalBlock"]:not(:has(button)) > div {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        /* Floating bottom Quick Actions bar */
+        [data-testid="stHorizontalBlock"]:has(button) {
+            position: fixed !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 9999 !important;
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 6px !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            backdrop-filter: blur(8px) !important;
+            padding: 10px 10px 14px 10px !important;
+            border-top: 1px solid #e2e8f0 !important;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08) !important;
+            margin: 0 !important;
         }
         [data-testid="stHorizontalBlock"]:has(button) > div {
             width: 100% !important;
             flex: unset !important;
+            min-width: 0 !important;
         }
         [data-testid="stHorizontalBlock"]:has(button) button {
             width: 100% !important;
+            padding: 8px 4px !important;
+            font-size: 0.78rem !important;
+            white-space: nowrap !important;
             justify-content: center !important;
-            padding: 10px 8px !important;
         }
     }
 </style>
