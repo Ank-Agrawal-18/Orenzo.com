@@ -257,6 +257,25 @@ st.markdown("""
             font-size: 0.85rem !important;
         }
     }
+    /* KPI Grid: 4 across on desktop, 2x2 on mobile */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+    @media (max-width: 768px) {
+        .kpi-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .kpi-grid .kpi-card {
+            padding: 14px !important;
+        }
+        .kpi-grid .kpi-val {
+            font-size: 1.35rem !important;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -361,40 +380,30 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# ── 4 KPI Cards ──
-k1, k2, k3, k4 = st.columns(4, gap="small")
-with k1:
-    st.markdown(f"""
+st.markdown(f"""
+<div class="kpi-grid">
     <div class="kpi-card">
         <div class="kpi-top">Rent collected <span class="kpi-icon">↗</span></div>
         <div class="kpi-val teal">₹{total_collected:,.0f}</div>
         <div class="kpi-hint">This month · {pct}% collected</div>
     </div>
-    """, unsafe_allow_html=True)
-with k2:
-    st.markdown(f"""
     <div class="kpi-card">
-        <div class="kpi-top">Pending rent <span class="kpi-icon red">⌛</span></div>
+        <div class="kpi-top">Pending rent <span class="kpi-icon red">⏳</span></div>
         <div class="kpi-val red">₹{total_remaining:,.0f}</div>
         <div class="kpi-hint">{pending_count + overdue_count} shops need follow-up</div>
     </div>
-    """, unsafe_allow_html=True)
-with k3:
-    st.markdown(f"""
     <div class="kpi-card">
         <div class="kpi-top">Total units <span class="kpi-icon">⌂</span></div>
         <div class="kpi-val">{total_shops}</div>
         <div class="kpi-hint">{paid_count} fully paid this month</div>
     </div>
-    """, unsafe_allow_html=True)
-with k4:
-    st.markdown(f"""
     <div class="kpi-card">
         <div class="kpi-top">Hike alerts <span class="kpi-icon amber">🔔</span></div>
         <div class="kpi-val">{overdue_count}</div>
         <div class="kpi-hint">Lease hikes overdue</div>
     </div>
-    """, unsafe_allow_html=True)
+</div>
+""", unsafe_allow_html=True)
 
 st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
 
