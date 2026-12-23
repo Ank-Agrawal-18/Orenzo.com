@@ -239,6 +239,26 @@ st.markdown("""
     [data-testid="StyledFullScreenButton"] {
         display: none !important;
     }
+    /* Mobile Responsive Tweaks */
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 2.5rem !important;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .table-wrap {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+        }
+        .orenzo-table th, .orenzo-table td {
+            white-space: nowrap;
+            padding: 10px 12px !important;
+            font-size: 0.85rem !important;
+        }
+        [data-testid="stHorizontalBlock"] {
+            gap: 0.5rem !important;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
